@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>EcoColeta - Controle de Pontos de Coleta</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2em; background: #f4f4f4; }
+        h1 { color: #2e7d32; }
+        .container { background: #fff; padding: 2em; border-radius: 8px; box-shadow: 0 2px 8px #0001; max-width: 700px; margin: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1em; table-layout: fixed; }
+        th, td { border: 1px solid #ccc; padding: 0.5em; text-align: left; }
+        th { background: #e0f2f1; }
+        tr:nth-child(even) { background: #f9f9f9; }
+        .actions { display: flex; gap: 0.5em; }
+        button { cursor: pointer; }
+        form { display: flex; gap: 1em; flex-wrap: wrap; margin-top: 1em; }
+        label { display: flex; flex-direction: column; font-size: 0.95em; }
+        input[type="text"], input[type="number"] { padding: 0.4em; border: 1px solid #ccc; border-radius: 4px; }
+        #pontosTable th, #pontosTable td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #pontosTable th.endereco, #pontosTable td.endereco { width: 45%; max-width: 0; }
+        @media (max-width: 600px) {
+            .container { padding: 1em; }
+            form { flex-direction: column; }
+            #pontosTable th.endereco, #pontosTable td.endereco { width: 60%; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>EcoColeta - Controle de Pontos de Coleta</h1>
+    <form id="addForm">
+        <label>Latitude
+            <input type="number" step="any" name="latitude" required>
+        </label>
+        <label>Longitude
+            <input type="number" step="any" name="longitude" required>
+        </label>
+        <label>Endereço
+            <input type="text" name="endereco" required>
+        </label>
+        <button type="submit">Adicionar</button>
+    </form>
+    <h2>Pontos de Coleta</h2>
+    <table id="pontosTable">
+        <thead>
+        <tr>
+            <th>Latitude</th>
+            <th>Longitude</th>
+            <th class="endereco">Endereço</th>
+            <th>Ações</th>
+        </tr>
+        </thead>
+        <tbody>
+        <!-- Linhas serão inseridas via JS -->
+        </tbody>
+    </table>
+</div>
+<script>
+const API_BASE = '/api';
+
+async function fetchPontos() {
+    const res = await fetch(`${API_BASE}/all`);
+    if (!res.ok) return [];
+    return res.json();
+}
+
+async function addPonto(ponto) {
+    const res = await fetch(`${API_BASE}/add`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pontos: [ponto] })
+    });
+    return res.ok ? res.json() : null;
+}
+
+async function removePonto(id) {
+    const res = await fetch(`${API_BASE}/remove`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(id)
+    });
+    return res.ok;
+}
+
+function renderTable(pontos) {
+    const tbody = document.querySelector('#pontosTable tbody');
+    tbody.innerHTML = '';
+    pontos.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${p.latitude}</td>
+            <td>${p.longitude}</td>
+            <td class="endereco">${p.endereco}</td>
+            <td class="actions">
+                <button onclick="handleRemove('${p.id}')">Remover</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+async function refreshTable() {
+    const pontos = await fetchPontos();
+    renderTable(pontos);
+}
+
+window.handleRemove = async function(id) {
+    if (confirm('Remover este ponto de coleta?')) {
+        await removePonto(id);
+        refreshTable();
+    }
+}
+
+document.getElementById('addForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const form = e.target;
+    const ponto = {
+        latitude: parseFloat(form.latitude.value),
+        longitude: parseFloat(form.longitude.value),
+        endereco: form.endereco.value.trim()
+    };
+    await addPonto(ponto);
+    form.reset();
+    refreshTable();
+});
+
+refreshTable();
+</script>
+</body>
+</html>
