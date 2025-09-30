@@ -1,7 +1,6 @@
 package tech.myouijava.ecocoletabackend.service;
 
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestMapping;
 import tech.myouijava.ecocoletabackend.domain.PontoDeColeta;
 
 import java.util.ArrayList;
